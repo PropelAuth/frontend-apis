@@ -4,6 +4,7 @@ import { makeRequest, Visitor } from '../../helpers/request'
 
 export type ForgotPasswordRequest = {
     email: string
+    turnstile_token?: string
 }
 
 /////////////////

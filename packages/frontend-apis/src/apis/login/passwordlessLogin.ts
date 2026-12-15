@@ -14,6 +14,7 @@ import { Visitor, makeRequest } from '../../helpers/request'
 export type PasswordlessLoginRequest = {
     email: string
     create_if_doesnt_exist: boolean
+    turnstile_token?: string
 }
 
 /////////////////
