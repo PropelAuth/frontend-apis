@@ -16,6 +16,7 @@ import { LoginState } from './types'
 export type EmailPasswordLoginRequest = {
     email: string
     password: string
+    turnstile_token?: string
 }
 
 /////////////////
