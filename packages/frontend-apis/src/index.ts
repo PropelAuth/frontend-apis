@@ -37,7 +37,6 @@ export type {
     SendEmailConfirmationErrorResponse,
     EmailAlreadyConfirmedErrorResponse,
     ResendEmailConfirmationFn,
-    RateLimitedErrorResponse,
 } from './apis/login/resendEmailConfirmation'
 export type {
     EmailPasswordLoginSuccessResponse,
@@ -101,6 +100,7 @@ export type {
     MfaDisableErrorResponse,
     DisableMfaFn,
     MfaDisableVisitor,
+    MfaDisableRequest,
 } from './apis/mfa/disableMfa'
 export type {
     EnableMfaFn,
@@ -118,6 +118,52 @@ export type {
     FetchMfaStatusWithNewSecretFn,
     MfaStatusVisitor,
 } from './apis/mfa/mfaStatus'
+export type {
+    FetchMfaBackupCodesErrorResponse,
+    FetchMfaBackupCodesFn,
+    FetchMfaBackupCodesRequest,
+    FetchMfaBackupCodesSuccessResponse,
+    FetchMfaBackupCodesVisitor,
+} from './apis/mfa/fetchMfaBackupCodes'
+export type {
+    MfaReauthTotpBadRequestResponse,
+    MfaReauthTotpErrorResponse,
+    MfaReauthTotpFn,
+    MfaReauthTotpRequest,
+    MfaReauthTotpSuccessResponse,
+    MfaReauthTotpVisitor,
+} from './apis/mfa/mfaReauthTotp'
+export type {
+    MfaSendReauthSmsErrorResponse,
+    MfaSendReauthSmsFn,
+    MfaSendReauthSmsRequest,
+    MfaSendReauthSmsSuccessResponse,
+    MfaSendReauthSmsVisitor,
+} from './apis/mfa/mfaSendReauthSms'
+export type {
+    MfaVerifyReauthSmsErrorResponse,
+    MfaVerifyReauthSmsFn,
+    MfaVerifyReauthSmsRequest,
+    MfaVerifyReauthSmsSuccessResponse,
+    MfaVerifyReauthSmsVisitor,
+} from './apis/mfa/mfaVerifyReauthSms'
+export type {
+    MfaPhoneAlreadyEnrolledResponse,
+    MfaSendEnrollSmsBadRequestResponse,
+    MfaSendEnrollSmsErrorResponse,
+    MfaSendEnrollSmsFn,
+    MfaSendEnrollSmsRequest,
+    MfaSendEnrollSmsSuccessResponse,
+    MfaSendEnrollSmsVisitor,
+} from './apis/mfa/mfaSendEnrollSms'
+export type {
+    MfaVerifyEnrollSmsBadRequestResponse,
+    MfaVerifyEnrollSmsErrorResponse,
+    MfaVerifyEnrollSmsFn,
+    MfaVerifyEnrollSmsRequest,
+    MfaVerifyEnrollSmsSuccessResponse,
+    MfaVerifyEnrollSmsVisitor,
+} from './apis/mfa/mfaVerifyEnrollSms'
 export type {
     ExpiredOrgInvite,
     FetchExpiredOrgInvitesSuccessResponse,
@@ -210,6 +256,13 @@ export type {
     IncorrectMfaCodeErrorResponse,
     MfaAccountLockedErrorResponse,
     MfaSessionTimeoutErrorResponse,
+    ActionRequiresMfaResponse,
+    MfaNotEnabledErrorResponse,
+    PhoneMfaDisabledErrorResponse,
+    PhoneRateLimitedErrorResponse,
+    ResourceNotFoundErrorResponse,
+    FeatureLimitExceededErrorResponse,
+    RateLimitedErrorResponse,
 } from './helpers/errors'
 export { SocialLoginProvider } from './socialLogins'
 export type {

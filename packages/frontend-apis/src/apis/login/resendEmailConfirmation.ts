@@ -1,16 +1,20 @@
 import { getVisitorOrUndefined, unmatchedCase } from '../../helpers/error_utils'
-import { ErrorCode, GenericErrorResponse, UnauthorizedResponse, UnexpectedErrorResponse } from '../../helpers/errors'
+import {
+    ErrorCode,
+    GenericErrorResponse,
+    RateLimitedErrorResponse,
+    UnauthorizedResponse,
+    UnexpectedErrorResponse,
+} from '../../helpers/errors'
 import { Visitor, makeRequest } from '../../helpers/request'
+
+export type { RateLimitedErrorResponse }
 
 /////////////////
 ///////////////// Errors specific to this request
 /////////////////
 export interface EmailAlreadyConfirmedErrorResponse extends GenericErrorResponse {
     error_code: ErrorCode.EmailAlreadyConfirmed
-}
-
-export interface RateLimitedErrorResponse extends GenericErrorResponse {
-    error_code: ErrorCode.RateLimited
 }
 
 /////////////////

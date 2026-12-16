@@ -21,6 +21,12 @@ import { loginViaSamlForOrg } from './apis/login/loginViaSamlForOrg'
 import { disableMfa } from './apis/mfa/disableMfa'
 import { enableMfa } from './apis/mfa/enableMfa'
 import { fetchMfaStatusWithNewSecret } from './apis/mfa/mfaStatus'
+import { fetchMfaBackupCodes } from './apis/mfa/fetchMfaBackupCodes'
+import { mfaReauthTotp } from './apis/mfa/mfaReauthTotp'
+import { mfaSendReauthSms } from './apis/mfa/mfaSendReauthSms'
+import { mfaVerifyReauthSms } from './apis/mfa/mfaVerifyReauthSms'
+import { mfaSendEnrollSms } from './apis/mfa/mfaSendEnrollSms'
+import { mfaVerifyEnrollSms } from './apis/mfa/mfaVerifyEnrollSms'
 import { fetchExpiredOrgInvites } from './apis/orgMembership/fetchExpiredInvites'
 import { fetchJoinableOrgs } from './apis/orgMembership/fetchJoinableOrgs'
 import { fetchOrgMembers } from './apis/orgMembership/fetchOrgMembers'
@@ -51,6 +57,12 @@ export const createFrontendApisClient = ({ authUrl, baseApiUrl }: ApiOptions) =>
         enableMfa: enableMfa(baseApiUrl),
         disableMfa: disableMfa(baseApiUrl),
         fetchMfaStatusWithNewSecret: fetchMfaStatusWithNewSecret(baseApiUrl),
+        fetchMfaBackupCodes: fetchMfaBackupCodes(baseApiUrl),
+        mfaReauthTotp: mfaReauthTotp(baseApiUrl),
+        mfaSendReauthSms: mfaSendReauthSms(baseApiUrl),
+        mfaVerifyReauthSms: mfaVerifyReauthSms(baseApiUrl),
+        mfaSendEnrollSms: mfaSendEnrollSms(baseApiUrl),
+        mfaVerifyEnrollSms: mfaVerifyEnrollSms(baseApiUrl),
         updatePassword: updatePassword(baseApiUrl),
         deleteAccount: deleteAccount(baseApiUrl),
         updateUserMetadata: updateUserMetadata(baseApiUrl),
