@@ -1,8 +1,13 @@
 import { getVisitorOrUndefined, unmatchedCase } from '../../helpers/error_utils'
 import {
-    ApiErrorResponse,
+    ActionRequiresMfaResponse,
+    ApiErrorForSpecificFields,
     EmailNotConfirmedResponse,
     ErrorCode,
+    FeatureLimitExceededErrorResponse,
+    GenericErrorResponse,
+    PhoneMfaDisabledErrorResponse,
+    RateLimitedErrorResponse,
     UnauthorizedResponse,
     UnexpectedErrorResponse,
 } from '../../helpers/errors'
@@ -11,19 +16,25 @@ import { makeRequest, LoggedInVisitor } from '../../helpers/request'
 /////////////////
 export type MfaSendEnrollSmsRequest = {
     mfa_phone_number: string
+    mfa_grant?: string
 }
 
 /////////////////
 ///////////////// Errors specific to this request
 /////////////////
-export interface MfaSendEnrollSmsBadRequestResponse extends ApiErrorResponse {
+export interface MfaSendEnrollSmsBadRequestResponse extends ApiErrorForSpecificFields {
     error_code: ErrorCode.InvalidRequestFields
     user_facing_errors: {
-        code: string
+        mfa_phone_number: string
     }
     field_errors: {
-        code: string
+        mfa_phone_number: string
     }
+}
+
+export interface MfaPhoneAlreadyEnrolledResponse extends GenericErrorResponse {
+    error_code: ErrorCode.ActionAlreadyComplete
+    user_facing_error: string
 }
 
 /////////////////
@@ -35,6 +46,11 @@ export type MfaSendEnrollSmsSuccessResponse = {
 
 export type MfaSendEnrollSmsErrorResponse =
     | MfaSendEnrollSmsBadRequestResponse
+    | RateLimitedErrorResponse
+    | FeatureLimitExceededErrorResponse
+    | PhoneMfaDisabledErrorResponse
+    | MfaPhoneAlreadyEnrolledResponse
+    | ActionRequiresMfaResponse
     | UnauthorizedResponse
     | UnexpectedErrorResponse
     | EmailNotConfirmedResponse
@@ -45,6 +61,11 @@ export type MfaSendEnrollSmsErrorResponse =
 export type MfaSendEnrollSmsVisitor = LoggedInVisitor & {
     success: (data: MfaSendEnrollSmsSuccessResponse) => void
     badRequest?: (error: MfaSendEnrollSmsBadRequestResponse) => void
+    rateLimited?: (error: RateLimitedErrorResponse) => void
+    maxPhonesEnrolled?: (error: FeatureLimitExceededErrorResponse) => void
+    phoneMfaDisabled?: (error: PhoneMfaDisabledErrorResponse) => void
+    phoneAlreadyEnrolled?: (error: MfaPhoneAlreadyEnrolledResponse) => void
+    actionRequiresMfa?: (error: ActionRequiresMfaResponse) => void
 }
 
 /////////////////
@@ -57,7 +78,9 @@ export const mfaSendEnrollSms = (authUrl: string) => async (request: MfaSendEnro
         authUrl,
         path: '/mfa/phone/enroll',
         method: 'POST',
-        body: request,
+        body: request.mfa_grant
+            ? { mfa_phone_number: request.mfa_phone_number, mfa_grant: request.mfa_grant }
+            : { mfa_phone_number: request.mfa_phone_number },
         parseResponseAsJson: true,
         responseToSuccessHandler: (response, visitor) => {
             return () => visitor.success(response)
@@ -67,6 +90,16 @@ export const mfaSendEnrollSms = (authUrl: string) => async (request: MfaSendEnro
             switch (errorCode) {
                 case ErrorCode.InvalidRequestFields:
                     return getVisitorOrUndefined(visitor.badRequest, error)
+                case ErrorCode.RateLimited:
+                    return getVisitorOrUndefined(visitor.rateLimited, error)
+                case ErrorCode.FeatureLimitExceeded:
+                    return getVisitorOrUndefined(visitor.maxPhonesEnrolled, error)
+                case ErrorCode.ActionDisabled:
+                    return getVisitorOrUndefined(visitor.phoneMfaDisabled, error)
+                case ErrorCode.ActionAlreadyComplete:
+                    return getVisitorOrUndefined(visitor.phoneAlreadyEnrolled, error)
+                case ErrorCode.ActionRequiresMfa:
+                    return getVisitorOrUndefined(visitor.actionRequiresMfa, error)
                 case ErrorCode.Unauthorized:
                     return getVisitorOrUndefined(visitor.unauthorized, error)
                 case ErrorCode.EmailNotConfirmed:

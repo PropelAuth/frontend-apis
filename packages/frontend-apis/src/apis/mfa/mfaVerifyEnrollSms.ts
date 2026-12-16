@@ -1,8 +1,9 @@
 import { getVisitorOrUndefined, unmatchedCase } from '../../helpers/error_utils'
 import {
-    ApiErrorResponse,
+    ApiErrorForSpecificFields,
     EmailNotConfirmedResponse,
     ErrorCode,
+    PhoneMfaDisabledErrorResponse,
     UnauthorizedResponse,
     UnexpectedErrorResponse,
 } from '../../helpers/errors'
@@ -17,7 +18,7 @@ export type MfaVerifyEnrollSmsRequest = {
 /////////////////
 ///////////////// Errors specific to this request
 /////////////////
-export interface MfaVerifyEnrollSmsBadRequestResponse extends ApiErrorResponse {
+export interface MfaVerifyEnrollSmsBadRequestResponse extends ApiErrorForSpecificFields {
     error_code: ErrorCode.InvalidRequestFields
     user_facing_errors: {
         code: string
@@ -37,6 +38,7 @@ export type MfaVerifyEnrollSmsSuccessResponse = {
 
 export type MfaVerifyEnrollSmsErrorResponse =
     | MfaVerifyEnrollSmsBadRequestResponse
+    | PhoneMfaDisabledErrorResponse
     | UnauthorizedResponse
     | UnexpectedErrorResponse
     | EmailNotConfirmedResponse
@@ -47,6 +49,7 @@ export type MfaVerifyEnrollSmsErrorResponse =
 export type MfaVerifyEnrollSmsVisitor = LoggedInVisitor & {
     success: (data: MfaVerifyEnrollSmsSuccessResponse) => void
     badRequest?: (error: MfaVerifyEnrollSmsBadRequestResponse) => void
+    phoneMfaDisabled?: (error: PhoneMfaDisabledErrorResponse) => void
 }
 
 /////////////////
@@ -57,7 +60,7 @@ export type MfaVerifyEnrollSmsFn = ReturnType<typeof mfaVerifyEnrollSms>
 export const mfaVerifyEnrollSms = (authUrl: string) => async (request: MfaVerifyEnrollSmsRequest) => {
     return makeRequest<MfaVerifyEnrollSmsVisitor, MfaVerifyEnrollSmsErrorResponse, MfaVerifyEnrollSmsSuccessResponse>({
         authUrl,
-        path: `/mfa/phone/enroll/${request.challenge_id}`,
+        path: `/mfa/phone/enroll/${encodeURIComponent(request.challenge_id)}`,
         method: 'POST',
         body: { code: request.code },
         parseResponseAsJson: true,
@@ -69,6 +72,8 @@ export const mfaVerifyEnrollSms = (authUrl: string) => async (request: MfaVerify
             switch (errorCode) {
                 case ErrorCode.InvalidRequestFields:
                     return getVisitorOrUndefined(visitor.badRequest, error)
+                case ErrorCode.ActionDisabled:
+                    return getVisitorOrUndefined(visitor.phoneMfaDisabled, error)
                 case ErrorCode.Unauthorized:
                     return getVisitorOrUndefined(visitor.unauthorized, error)
                 case ErrorCode.EmailNotConfirmed:

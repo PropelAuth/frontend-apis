@@ -37,7 +37,6 @@ export type {
     SendEmailConfirmationErrorResponse,
     EmailAlreadyConfirmedErrorResponse,
     ResendEmailConfirmationFn,
-    RateLimitedErrorResponse,
 } from './apis/login/resendEmailConfirmation'
 export type {
     EmailPasswordLoginSuccessResponse,
@@ -127,6 +126,7 @@ export type {
     FetchMfaBackupCodesVisitor,
 } from './apis/mfa/fetchMfaBackupCodes'
 export type {
+    MfaReauthTotpBadRequestResponse,
     MfaReauthTotpErrorResponse,
     MfaReauthTotpFn,
     MfaReauthTotpRequest,
@@ -148,6 +148,8 @@ export type {
     MfaVerifyReauthSmsVisitor,
 } from './apis/mfa/mfaVerifyReauthSms'
 export type {
+    MfaPhoneAlreadyEnrolledResponse,
+    MfaSendEnrollSmsBadRequestResponse,
     MfaSendEnrollSmsErrorResponse,
     MfaSendEnrollSmsFn,
     MfaSendEnrollSmsRequest,
@@ -155,6 +157,7 @@ export type {
     MfaSendEnrollSmsVisitor,
 } from './apis/mfa/mfaSendEnrollSms'
 export type {
+    MfaVerifyEnrollSmsBadRequestResponse,
     MfaVerifyEnrollSmsErrorResponse,
     MfaVerifyEnrollSmsFn,
     MfaVerifyEnrollSmsRequest,
@@ -253,6 +256,13 @@ export type {
     IncorrectMfaCodeErrorResponse,
     MfaAccountLockedErrorResponse,
     MfaSessionTimeoutErrorResponse,
+    ActionRequiresMfaResponse,
+    MfaNotEnabledErrorResponse,
+    PhoneMfaDisabledErrorResponse,
+    PhoneRateLimitedErrorResponse,
+    ResourceNotFoundErrorResponse,
+    FeatureLimitExceededErrorResponse,
+    RateLimitedErrorResponse,
 } from './helpers/errors'
 export { SocialLoginProvider } from './socialLogins'
 export type {

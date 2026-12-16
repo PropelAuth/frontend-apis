@@ -1,8 +1,11 @@
 import { getVisitorOrUndefined, unmatchedCase } from '../../helpers/error_utils'
 import {
-    ApiErrorResponse,
+    ApiErrorForSpecificFields,
     EmailNotConfirmedResponse,
     ErrorCode,
+    IncorrectMfaCodeErrorResponse,
+    MfaAccountLockedErrorResponse,
+    MfaNotEnabledErrorResponse,
     UnauthorizedResponse,
     UnexpectedErrorResponse,
 } from '../../helpers/errors'
@@ -16,7 +19,7 @@ export type MfaReauthTotpRequest = {
 /////////////////
 ///////////////// Errors specific to this request
 /////////////////
-export interface MfaReauthTotpBadRequestResponse extends ApiErrorResponse {
+export interface MfaReauthTotpBadRequestResponse extends ApiErrorForSpecificFields {
     error_code: ErrorCode.InvalidRequestFields
     user_facing_errors: {
         code: string
@@ -35,6 +38,9 @@ export type MfaReauthTotpSuccessResponse = {
 
 export type MfaReauthTotpErrorResponse =
     | MfaReauthTotpBadRequestResponse
+    | MfaNotEnabledErrorResponse
+    | MfaAccountLockedErrorResponse
+    | IncorrectMfaCodeErrorResponse
     | UnauthorizedResponse
     | UnexpectedErrorResponse
     | EmailNotConfirmedResponse
@@ -45,6 +51,9 @@ export type MfaReauthTotpErrorResponse =
 export type MfaReauthTotpVisitor = LoggedInVisitor & {
     success: (data: MfaReauthTotpSuccessResponse) => void
     badRequest?: (error: MfaReauthTotpBadRequestResponse) => void
+    mfaNotEnabled?: (error: MfaNotEnabledErrorResponse) => void
+    accountLocked?: (error: MfaAccountLockedErrorResponse) => void
+    invalidCode?: (error: IncorrectMfaCodeErrorResponse) => void
 }
 
 /////////////////
@@ -67,6 +76,12 @@ export const mfaReauthTotp = (authUrl: string) => async (request: MfaReauthTotpR
             switch (errorCode) {
                 case ErrorCode.InvalidRequestFields:
                     return getVisitorOrUndefined(visitor.badRequest, error)
+                case ErrorCode.MfaNotEnabled:
+                    return getVisitorOrUndefined(visitor.mfaNotEnabled, error)
+                case ErrorCode.UserAccountMfaLocked:
+                    return getVisitorOrUndefined(visitor.accountLocked, error)
+                case ErrorCode.IncorrectMfaCode:
+                    return getVisitorOrUndefined(visitor.invalidCode, error)
                 case ErrorCode.Unauthorized:
                     return getVisitorOrUndefined(visitor.unauthorized, error)
                 case ErrorCode.EmailNotConfirmed:

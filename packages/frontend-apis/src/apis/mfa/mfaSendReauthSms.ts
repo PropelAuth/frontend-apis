@@ -1,8 +1,12 @@
 import { getVisitorOrUndefined, unmatchedCase } from '../../helpers/error_utils'
 import {
-    ApiErrorResponse,
     EmailNotConfirmedResponse,
     ErrorCode,
+    MfaAccountLockedErrorResponse,
+    MfaNotEnabledErrorResponse,
+    PhoneMfaDisabledErrorResponse,
+    PhoneRateLimitedErrorResponse,
+    ResourceNotFoundErrorResponse,
     UnauthorizedResponse,
     UnexpectedErrorResponse,
 } from '../../helpers/errors'
@@ -16,15 +20,6 @@ export type MfaSendReauthSmsRequest = {
 /////////////////
 ///////////////// Errors specific to this request
 /////////////////
-export interface MfaSendReauthSmsBadRequestResponse extends ApiErrorResponse {
-    error_code: ErrorCode.InvalidRequestFields
-    user_facing_errors: {
-        code: string
-    }
-    field_errors: {
-        code: string
-    }
-}
 
 /////////////////
 ///////////////// Success and Error Responses
@@ -34,7 +29,11 @@ export type MfaSendReauthSmsSuccessResponse = {
 }
 
 export type MfaSendReauthSmsErrorResponse =
-    | MfaSendReauthSmsBadRequestResponse
+    | MfaNotEnabledErrorResponse
+    | MfaAccountLockedErrorResponse
+    | PhoneRateLimitedErrorResponse
+    | ResourceNotFoundErrorResponse
+    | PhoneMfaDisabledErrorResponse
     | UnauthorizedResponse
     | UnexpectedErrorResponse
     | EmailNotConfirmedResponse
@@ -44,7 +43,11 @@ export type MfaSendReauthSmsErrorResponse =
 /////////////////
 export type MfaSendReauthSmsVisitor = LoggedInVisitor & {
     success: (data: MfaSendReauthSmsSuccessResponse) => void
-    badRequest?: (error: MfaSendReauthSmsBadRequestResponse) => void
+    mfaNotEnabled?: (error: MfaNotEnabledErrorResponse) => void
+    accountLocked?: (error: MfaAccountLockedErrorResponse) => void
+    rateLimited?: (error: PhoneRateLimitedErrorResponse) => void
+    phoneNotFound?: (error: ResourceNotFoundErrorResponse) => void
+    phoneMfaDisabled?: (error: PhoneMfaDisabledErrorResponse) => void
 }
 
 /////////////////
@@ -65,8 +68,16 @@ export const mfaSendReauthSms = (authUrl: string) => async (request: MfaSendReau
         responseToErrorHandler: (error, visitor) => {
             const { error_code: errorCode } = error
             switch (errorCode) {
-                case ErrorCode.InvalidRequestFields:
-                    return getVisitorOrUndefined(visitor.badRequest, error)
+                case ErrorCode.MfaNotEnabled:
+                    return getVisitorOrUndefined(visitor.mfaNotEnabled, error)
+                case ErrorCode.UserAccountMfaLocked:
+                    return getVisitorOrUndefined(visitor.accountLocked, error)
+                case ErrorCode.PhoneRateLimited:
+                    return getVisitorOrUndefined(visitor.rateLimited, error)
+                case ErrorCode.ResourceNotFound:
+                    return getVisitorOrUndefined(visitor.phoneNotFound, error)
+                case ErrorCode.ActionDisabled:
+                    return getVisitorOrUndefined(visitor.phoneMfaDisabled, error)
                 case ErrorCode.Unauthorized:
                     return getVisitorOrUndefined(visitor.unauthorized, error)
                 case ErrorCode.EmailNotConfirmed:
@@ -88,10 +99,13 @@ async function example() {
 
     await response.handle({
         success: async () => {
-            console.log('MFA reauthenticated successfully')
+            console.log('MFA reauth SMS sent successfully')
         },
-        badRequest: (error) => {
-            console.log('Bad request', error)
+        rateLimited: (error) => {
+            console.log('Phone rate limited', error)
+        },
+        phoneNotFound: (error) => {
+            console.log('Phone not found', error)
         },
     })
 }

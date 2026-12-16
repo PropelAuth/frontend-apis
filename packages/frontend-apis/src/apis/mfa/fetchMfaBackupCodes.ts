@@ -1,8 +1,9 @@
 import { getVisitorOrUndefined, unmatchedCase } from '../../helpers/error_utils'
 import {
-    ApiErrorResponse,
+    ActionRequiresMfaResponse,
     EmailNotConfirmedResponse,
     ErrorCode,
+    MfaNotEnabledErrorResponse,
     UnauthorizedResponse,
     UnexpectedErrorResponse,
 } from '../../helpers/errors'
@@ -10,21 +11,12 @@ import { makeRequest, LoggedInVisitor } from '../../helpers/request'
 
 /////////////////
 export type FetchMfaBackupCodesRequest = {
-    mfa_grant: string
+    mfa_grant?: string
 }
 
 /////////////////
 ///////////////// Errors specific to this request
 /////////////////
-export interface FetchMfaBackupCodesBadRequestResponse extends ApiErrorResponse {
-    error_code: ErrorCode.InvalidRequestFields
-    user_facing_errors: {
-        code: string
-    }
-    field_errors: {
-        code: string
-    }
-}
 
 /////////////////
 ///////////////// Success and Error Responses
@@ -34,7 +26,8 @@ export type FetchMfaBackupCodesSuccessResponse = {
 }
 
 export type FetchMfaBackupCodesErrorResponse =
-    | FetchMfaBackupCodesBadRequestResponse
+    | MfaNotEnabledErrorResponse
+    | ActionRequiresMfaResponse
     | UnauthorizedResponse
     | UnexpectedErrorResponse
     | EmailNotConfirmedResponse
@@ -44,7 +37,8 @@ export type FetchMfaBackupCodesErrorResponse =
 /////////////////
 export type FetchMfaBackupCodesVisitor = LoggedInVisitor & {
     success: (data: FetchMfaBackupCodesSuccessResponse) => void
-    badRequest?: (error: FetchMfaBackupCodesBadRequestResponse) => void
+    mfaNotEnabled?: (error: MfaNotEnabledErrorResponse) => void
+    actionRequiresMfa?: (error: ActionRequiresMfaResponse) => void
 }
 
 /////////////////
@@ -52,38 +46,42 @@ export type FetchMfaBackupCodesVisitor = LoggedInVisitor & {
 /////////////////
 export type FetchMfaBackupCodesFn = ReturnType<typeof fetchMfaBackupCodes>
 
-export const fetchMfaBackupCodes = (authUrl: string) => async (request: FetchMfaBackupCodesRequest) => {
-    return makeRequest<
-        FetchMfaBackupCodesVisitor,
-        FetchMfaBackupCodesErrorResponse,
-        FetchMfaBackupCodesSuccessResponse
-    >({
-        authUrl,
-        path: '/mfa/backup_codes',
-        method: 'POST',
-        body: request,
-        parseResponseAsJson: true,
-        responseToSuccessHandler: (response, visitor) => {
-            return () => visitor.success(response)
-        },
-        responseToErrorHandler: (error, visitor) => {
-            const { error_code: errorCode } = error
-            switch (errorCode) {
-                case ErrorCode.InvalidRequestFields:
-                    return getVisitorOrUndefined(visitor.badRequest, error)
-                case ErrorCode.Unauthorized:
-                    return getVisitorOrUndefined(visitor.unauthorized, error)
-                case ErrorCode.EmailNotConfirmed:
-                    return getVisitorOrUndefined(visitor.emailNotConfirmed, error)
-                case ErrorCode.UnexpectedError:
-                    return getVisitorOrUndefined(visitor.unexpectedOrUnhandled, error)
-                default:
-                    unmatchedCase(errorCode)
-                    return undefined
-            }
-        },
-    })
-}
+export const fetchMfaBackupCodes =
+    (authUrl: string) =>
+    async (request: FetchMfaBackupCodesRequest = {}) => {
+        return makeRequest<
+            FetchMfaBackupCodesVisitor,
+            FetchMfaBackupCodesErrorResponse,
+            FetchMfaBackupCodesSuccessResponse
+        >({
+            authUrl,
+            path: '/mfa/backup_codes',
+            method: 'POST',
+            body: request.mfa_grant ? { mfa_grant: request.mfa_grant } : {},
+            parseResponseAsJson: true,
+            responseToSuccessHandler: (response, visitor) => {
+                return () => visitor.success(response)
+            },
+            responseToErrorHandler: (error, visitor) => {
+                const { error_code: errorCode } = error
+                switch (errorCode) {
+                    case ErrorCode.MfaNotEnabled:
+                        return getVisitorOrUndefined(visitor.mfaNotEnabled, error)
+                    case ErrorCode.ActionRequiresMfa:
+                        return getVisitorOrUndefined(visitor.actionRequiresMfa, error)
+                    case ErrorCode.Unauthorized:
+                        return getVisitorOrUndefined(visitor.unauthorized, error)
+                    case ErrorCode.EmailNotConfirmed:
+                        return getVisitorOrUndefined(visitor.emailNotConfirmed, error)
+                    case ErrorCode.UnexpectedError:
+                        return getVisitorOrUndefined(visitor.unexpectedOrUnhandled, error)
+                    default:
+                        unmatchedCase(errorCode)
+                        return undefined
+                }
+            },
+        })
+    }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function example() {
@@ -91,11 +89,14 @@ async function example() {
     const response = await apiCall({ mfa_grant: '123456' })
 
     await response.handle({
-        success: async () => {
-            console.log('Fetched backup codes successfully')
+        success: async (data) => {
+            console.log('Fetched backup codes successfully', data)
         },
-        badRequest: (error) => {
-            console.log('Bad request', error)
+        mfaNotEnabled: (error) => {
+            console.log('MFA not enabled', error)
+        },
+        actionRequiresMfa: (error) => {
+            console.log('Action requires MFA', error)
         },
     })
 }

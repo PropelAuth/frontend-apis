@@ -27,6 +27,11 @@ export enum ErrorCode {
     IncorrectMfaCode = 'incorrect_mfa_code',
     DomainNotAllowed = 'domain_not_allowed',
     AmbiguousResults = 'ambiguous_results',
+    ActionRequiresMfa = 'action_requires_mfa',
+    MfaNotEnabled = 'mfa_not_enabled',
+    PhoneRateLimited = 'phone_rate_limit_exceeded',
+    ResourceNotFound = 'resource_not_found',
+    FeatureLimitExceeded = 'feature_limit_exceeded',
 }
 
 export interface ApiErrorResponse {
@@ -117,6 +122,11 @@ export interface InvalidExpirationOptionResponse extends GenericErrorResponse {
     user_facing_error: string
 }
 
+export interface ActionRequiresMfaResponse extends GenericErrorResponse {
+    error_code: ErrorCode.ActionRequiresMfa
+    user_facing_error: string
+}
+
 export interface MfaSessionTimeoutErrorResponse extends ApiErrorResponse {
     error_code: ErrorCode.InvalidMfaCookie
 }
@@ -131,4 +141,28 @@ export interface IncorrectMfaCodeErrorResponse extends ApiErrorResponse {
 
 export interface AmbiguousResultsErrorResponse extends GenericErrorResponse {
     error_code: ErrorCode.AmbiguousResults
+}
+
+export interface MfaNotEnabledErrorResponse extends GenericErrorResponse {
+    error_code: ErrorCode.MfaNotEnabled
+}
+
+export interface PhoneMfaDisabledErrorResponse extends GenericErrorResponse {
+    error_code: ErrorCode.ActionDisabled
+}
+
+export interface PhoneRateLimitedErrorResponse extends GenericErrorResponse {
+    error_code: ErrorCode.PhoneRateLimited
+}
+
+export interface ResourceNotFoundErrorResponse extends GenericErrorResponse {
+    error_code: ErrorCode.ResourceNotFound
+}
+
+export interface FeatureLimitExceededErrorResponse extends GenericErrorResponse {
+    error_code: ErrorCode.FeatureLimitExceeded
+}
+
+export interface RateLimitedErrorResponse extends GenericErrorResponse {
+    error_code: ErrorCode.RateLimited
 }

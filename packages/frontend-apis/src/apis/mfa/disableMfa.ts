@@ -1,8 +1,11 @@
 import { getVisitorOrUndefined, unmatchedCase } from '../../helpers/error_utils'
 import {
+    ActionRequiresMfaResponse,
     EmailNotConfirmedResponse,
     ErrorCode,
     GenericErrorResponse,
+    IncorrectMfaCodeErrorResponse,
+    MfaAccountLockedErrorResponse,
     UnauthorizedResponse,
     UnexpectedErrorResponse,
 } from '../../helpers/errors'
@@ -26,6 +29,9 @@ export interface MfaAlreadyDisabledResponse extends GenericErrorResponse {
 /////////////////
 export type MfaDisableErrorResponse =
     | MfaAlreadyDisabledResponse
+    | ActionRequiresMfaResponse
+    | MfaAccountLockedErrorResponse
+    | IncorrectMfaCodeErrorResponse
     | UnauthorizedResponse
     | UnexpectedErrorResponse
     | EmailNotConfirmedResponse
@@ -36,6 +42,9 @@ export type MfaDisableErrorResponse =
 export type MfaDisableVisitor = LoggedInVisitor & {
     success: () => void
     alreadyDisabled?: (error: MfaAlreadyDisabledResponse) => void
+    actionRequiresMfa?: (error: ActionRequiresMfaResponse) => void
+    accountLocked?: (error: MfaAccountLockedErrorResponse) => void
+    invalidCode?: (error: IncorrectMfaCodeErrorResponse) => void
 }
 
 /////////////////
@@ -50,7 +59,7 @@ export const disableMfa =
             authUrl,
             path: '/mfa_disable',
             method: 'POST',
-            body: request.mfa_grant ? request : {},
+            body: request.mfa_grant ? { mfa_grant: request.mfa_grant } : {},
             responseToSuccessHandler: (visitor) => {
                 return async () => await visitor.success()
             },
@@ -59,6 +68,12 @@ export const disableMfa =
                 switch (errorCode) {
                     case ErrorCode.ActionAlreadyComplete:
                         return getVisitorOrUndefined(visitor.alreadyDisabled, error)
+                    case ErrorCode.ActionRequiresMfa:
+                        return getVisitorOrUndefined(visitor.actionRequiresMfa, error)
+                    case ErrorCode.UserAccountMfaLocked:
+                        return getVisitorOrUndefined(visitor.accountLocked, error)
+                    case ErrorCode.IncorrectMfaCode:
+                        return getVisitorOrUndefined(visitor.invalidCode, error)
                     case ErrorCode.Unauthorized:
                         return getVisitorOrUndefined(visitor.unauthorized, error)
                     case ErrorCode.EmailNotConfirmed:

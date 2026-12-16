@@ -1,10 +1,14 @@
 import { getVisitorOrUndefined, unmatchedCase } from '../../helpers/error_utils'
 import {
-    ApiErrorResponse,
     EmailNotConfirmedResponse,
     ErrorCode,
+    IncorrectMfaCodeErrorResponse,
+    MfaAccountLockedErrorResponse,
+    MfaNotEnabledErrorResponse,
+    ResourceNotFoundErrorResponse,
     UnauthorizedResponse,
     UnexpectedErrorResponse,
+    UserAccountDisabledErrorResponse,
 } from '../../helpers/errors'
 import { makeRequest, LoggedInVisitor } from '../../helpers/request'
 
@@ -17,15 +21,6 @@ export type MfaVerifyReauthSmsRequest = {
 /////////////////
 ///////////////// Errors specific to this request
 /////////////////
-export interface MfaVerifyReauthSmsBadRequestResponse extends ApiErrorResponse {
-    error_code: ErrorCode.InvalidRequestFields
-    user_facing_errors: {
-        code: string
-    }
-    field_errors: {
-        code: string
-    }
-}
 
 /////////////////
 ///////////////// Success and Error Responses
@@ -35,7 +30,11 @@ export type MfaVerifyReauthSmsSuccessResponse = {
 }
 
 export type MfaVerifyReauthSmsErrorResponse =
-    | MfaVerifyReauthSmsBadRequestResponse
+    | MfaNotEnabledErrorResponse
+    | MfaAccountLockedErrorResponse
+    | UserAccountDisabledErrorResponse
+    | IncorrectMfaCodeErrorResponse
+    | ResourceNotFoundErrorResponse
     | UnauthorizedResponse
     | UnexpectedErrorResponse
     | EmailNotConfirmedResponse
@@ -45,7 +44,11 @@ export type MfaVerifyReauthSmsErrorResponse =
 /////////////////
 export type MfaVerifyReauthSmsVisitor = LoggedInVisitor & {
     success: (data: MfaVerifyReauthSmsSuccessResponse) => void
-    badRequest?: (error: MfaVerifyReauthSmsBadRequestResponse) => void
+    mfaNotEnabled?: (error: MfaNotEnabledErrorResponse) => void
+    accountLocked?: (error: MfaAccountLockedErrorResponse) => void
+    accountDisabled?: (error: UserAccountDisabledErrorResponse) => void
+    invalidCode?: (error: IncorrectMfaCodeErrorResponse) => void
+    phoneNotFound?: (error: ResourceNotFoundErrorResponse) => void
 }
 
 /////////////////
@@ -66,8 +69,16 @@ export const mfaVerifyReauthSms = (authUrl: string) => async (request: MfaVerify
         responseToErrorHandler: (error, visitor) => {
             const { error_code: errorCode } = error
             switch (errorCode) {
-                case ErrorCode.InvalidRequestFields:
-                    return getVisitorOrUndefined(visitor.badRequest, error)
+                case ErrorCode.MfaNotEnabled:
+                    return getVisitorOrUndefined(visitor.mfaNotEnabled, error)
+                case ErrorCode.UserAccountMfaLocked:
+                    return getVisitorOrUndefined(visitor.accountLocked, error)
+                case ErrorCode.UserAccountDisabled:
+                    return getVisitorOrUndefined(visitor.accountDisabled, error)
+                case ErrorCode.IncorrectMfaCode:
+                    return getVisitorOrUndefined(visitor.invalidCode, error)
+                case ErrorCode.ResourceNotFound:
+                    return getVisitorOrUndefined(visitor.phoneNotFound, error)
                 case ErrorCode.Unauthorized:
                     return getVisitorOrUndefined(visitor.unauthorized, error)
                 case ErrorCode.EmailNotConfirmed:
@@ -91,8 +102,8 @@ async function example() {
         success: async () => {
             console.log('MFA reauthenticated successfully')
         },
-        badRequest: (error) => {
-            console.log('Bad request', error)
+        invalidCode: (error) => {
+            console.log('Invalid code', error)
         },
     })
 }
